@@ -46,10 +46,10 @@ const area=()=>D.areas.find(a=>a.id==V.id),prob=()=>D.problems.find(p=>p.id==V.p
 const go=v=>{history.pushState(v,'');V=v;render()};onpopstate=e=>{V=e.state||{v:'home'};render()};$('#bk').onclick=()=>history.back();
 $('#lo').onclick=()=>{S=null;localStorage.removeItem('sb');login()};
 function login(){$('#bk').hidden=$('#lo').hidden=true;$('#ti').textContent='Boulder Sardegna';
- $('#app').innerHTML='<div class="card"><h2>Accesso admin</h2><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><p><button id="go" style="width:100%">Entra</button></p></div>';
+$('#app').innerHTML='<form id="lf" class="card"><h2>Accesso admin</h2><label>Email</label><input id="em" name="username" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" inputmode="email"><label>Password</label><div class="row"><input id="pw" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off"><button type="button" class="s k" id="eye" title="Mostra o nascondi">👁</button></div><p><button type="submit" style="width:100%">Entra</button></p></form>';
  const enter=async()=>{try{await auth({email:$('#em').value.trim(),password:$('#pw').value});
   const a=await api('/rest/v1/admin_users?select=user_id&user_id=eq.'+S.uid);if(!a.length){S=null;localStorage.removeItem('sb');return toast('Questo account non è autorizzato',1)}
-  await load();history.replaceState({v:'home'},'');V={v:'home'};render()}catch(e){toast(e.message,1)}};$('#go').onclick=enter;$('#pw').onkeydown=e=>e.key=='Enter'&&enter()}
+  await load();history.replaceState({v:'home'},'');V={v:'home'};render()}catch(e){toast(e.message,1)}};$('#lf').onsubmit=e=>{e.preventDefault();enter()};$('#eye').onclick=()=>{const i=$('#pw');i.type=i.type=='password'?'text':'password'}}
 const fld=(t,id,k,v,l,tag='input',extra='')=>`<label>${l}</label><${tag} data-t="${t}" data-id="${id}" data-k="${k}" ${tag=='input'?`value="${esc(v)}"`:''} ${extra}>${tag=='textarea'?esc(v):''}</${tag}>`;
 const chk=(t,id,k,v,l)=>`<label class="c"><input type="checkbox" data-t="${t}" data-id="${id}" data-k="${k}"${v?' checked':''}>${l}</label>`;
 const coordRow=(o,id,lat,lon)=>`<label>Coordinate (lat, lon)</label><input data-t="${o}" data-id="${id}" data-k="coord" id="cc" inputmode="text" placeholder="39.5693, 9.4806" value="${cs(lat,lon)}">
