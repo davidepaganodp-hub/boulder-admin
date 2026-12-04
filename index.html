@@ -13,7 +13,7 @@ label{display:block;font-size:13px;color:#555;margin:10px 0 3px}label.c{font-siz
 .tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;background:#e3f6ee;color:#087f5b}.tabs button.on{background:#087f5b;color:#fff}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 12px;background:#f6f9f8;border-radius:10px;margin:6px 0}small{color:#777}.w{color:#e8590c}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#ddd}
-canvas{width:100%;touch-action:none;border-radius:8px;display:block;margin-top:8px}.hint{background:#fff8e1;border-radius:8px;padding:10px;font-size:14px;margin:8px 0}
+canvas{max-width:100%;max-height:42vh;touch-action:none;border-radius:8px;display:block;margin:0 auto}.stk{position:sticky;top:54px;z-index:4;background:#f1f5f3;padding:8px 0 6px}.hint{background:#fff8e1;border-radius:8px;padding:10px;font-size:14px;margin:8px 0}
 #msg{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));background:#222;color:#fff;padding:12px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:9}#msg.on{opacity:1}#msg.e{background:#c92a2a}
 </style></head><body>
 <header><button id="bk" hidden>‹</button><b id="ti">Boulder Sardegna</b><button id="lo" hidden>Esci</button></header>
@@ -42,7 +42,7 @@ const cs=(a,b)=>a!=null?(+a).toFixed(6)+', '+(+b).toFixed(6):'';
 const gm=c=>open('https://www.google.com/maps/@'+(c?c.join(',')+',19z':'40.05,9.05,8z')+'/data=!3m1!1e3');
 async function tr(txt){if(window.Translator){try{const o={sourceLanguage:'it',targetLanguage:'en'};if(await Translator.availability(o)!='unavailable')return await(await Translator.create(o)).translate(txt)}catch(e){}}
  const ch=txt.match(/[\s\S]{1,450}(?:[.!?]\s|$)|[\s\S]{1,450}/g)||[];let out='';for(const c of ch){const j=await(await fetch('https://api.mymemory.translated.net/get?langpair=it|en&q='+encodeURIComponent(c))).json();out+=j.responseData.translatedText+' '}return out.trim()}
-const area=()=>D.areas.find(a=>a.id==V.id),prob=()=>D.problems.find(p=>p.id==V.p);
+const area=()=>D.areas.find(a=>a.id==V.id),prob=()=>D.problems.find(p=>p.id==(V.v=='ed'?V.sp:V.p));
 const go=v=>{history.pushState(v,'');V=v;render()};onpopstate=e=>{V=e.state||{v:'home'};render()};$('#bk').onclick=()=>history.back();
 $('#lo').onclick=()=>{S=null;localStorage.removeItem('sb');login()};
 function login(){$('#bk').hidden=$('#lo').hidden=true;$('#ti').textContent='Boulder Sardegna';
@@ -72,21 +72,24 @@ function areaV(a){const tabs=[['d','Dati'],['f','Foto'],['p','Problemi']].map(([
   <div class="grid">${ts.map(t=>`<img src="${photo(t.id)}" data-a="topo" data-id="${t.id}" alt="">`).join('')}</div>${ts.length?'<p><small>Tocca una foto per disegnare le linee.</small></p>':'<div class="hint">Aggiungi la foto di un masso, poi disegna su di essa le linee dei problemi.</div>'}</div>`}
  if(V.t=='p'){const ps=D.problems.filter(p=>p.area_id==a.id);b=ps.map(p=>`<div class="item" data-a="prob" data-id="${p.id}"><span>${esc(p.name||'(senza nome)')} <small>${esc(p.grade||'progetto')}</small></span><span class="w">${p.latitude==null?'📍?':''}${D.lines.some(l=>l.problem_id==p.id)?'':' ✎?'}</span></div>`).join('')+'<button data-a="newp" style="width:100%;margin-top:8px">+ Nuovo problema</button>'}
  return`<div class="tabs">${tabs}</div>`+b}
-function probV(){const p=prob(),ps=D.problems.filter(q=>q.area_id==p.area_id&&q.id!=p.id);
+function pform(p){const ps=D.problems.filter(q=>q.area_id==p.area_id&&q.id!=p.id);
  return`<div class="card">${fld('problems',p.id,'name',p.name||'','Nome')}${fld('problems',p.id,'name_en',p.name_en||'','Nome inglese (facoltativo)')}
  <div class="row"><div><label>Grado</label><select data-t="problems" data-id="${p.id}" data-k="grade">${G.map(g=>`<option value="${g}"${g==(p.grade||'')?' selected':''}>${g||'Progetto'}</option>`).join('')}</select></div>
  <div><label>Tipo</label><select data-t="problems" data-id="${p.id}" data-k="steepness">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k==p.steepness?' selected':''}>${v}</option>`).join('')}</select></div></div>
  ${chk('problems',p.id,'sit_start',p.sit_start,'Partenza da seduto')}${chk('problems',p.id,'high_ball',p.high_ball,'High ball')}${chk('problems',p.id,'expo',p.expo,'Expo')}
  <label>Variante di</label><select data-t="problems" data-id="${p.id}" data-k="parent_id"><option value="">— nessuna —</option>${ps.map(q=>`<option value="${q.id}"${q.id==p.parent_id?' selected':''}>${esc(q.name||q.id)}</option>`).join('')}</select>
- ${coordRow('problems',p.id,p.latitude,p.longitude)}</div><button class="d" data-a="delp" style="width:100%">Elimina il problema</button>`}
-const edV=()=>{const t=D.topos.find(x=>x.id==V.topo),ps=D.problems.filter(p=>p.area_id==t.area_id);V.sp=V.sp||ps[0]?.id;
- return`<div class="card"><label>Problema da disegnare</label><div class="row"><select id="ps">${ps.map(p=>`<option value="${p.id}"${p.id==V.sp?' selected':''}>${esc(p.name||p.id)} ${esc(p.grade)}</option>`).join('')}</select><button class="k" data-a="newp2">＋</button></div>
- <div class="row" style="margin-top:8px"><button class="s" data-a="undo">↶ Annulla punto</button><button class="d" data-a="clrl">Cancella linea</button></div></div>
- <canvas id="cv"></canvas><div class="hint">Tocca la foto per aggiungere i punti dalla partenza verso l'alto. Trascina un punto per spostarlo, tienilo premuto per eliminarlo.</div><button class="d" data-a="delt" style="width:100%">Elimina la foto</button>`};
+ ${coordRow('problems',p.id,p.latitude,p.longitude)}</div>`}
+const probV=()=>pform(prob())+'<button class="d" data-a="delp" style="width:100%">Elimina il problema</button>';
+const edV=()=>{const t=D.topos.find(x=>x.id==V.topo),ps=D.problems.filter(p=>p.area_id==t.area_id);V.sp=ps.some(p=>p.id==V.sp)?V.sp:ps[0]?.id;const sp=D.problems.find(p=>p.id==V.sp);
+ return`<div class="card"><label>Problema da disegnare</label><div class="row"><select id="ps">${ps.map(p=>`<option value="${p.id}"${p.id==V.sp?' selected':''}>${esc(p.name||p.id)} ${esc(p.grade)}</option>`).join('')}</select><button class="k" data-a="newp2">＋</button></div></div>
+ <div class="stk"><canvas id="cv"></canvas><div class="row" style="margin-top:6px"><button class="s" data-a="undo">↶ Annulla punto</button><button class="d" data-a="clrl">Cancella linea</button></div></div>
+ <div class="hint">Tocca la foto per aggiungere i punti dalla partenza verso l'alto. Trascina un punto per spostarlo, tienilo premuto per eliminarlo.</div>
+ ${sp?pform(sp)+'<button class="d" data-a="delp" style="width:100%">Elimina il problema</button>':'<div class="hint">Crea un problema con ＋: potrai scrivere i suoi dati e disegnare la linea in questa pagina.</div>'}
+ <button class="d" data-a="delt" style="width:100%;margin-top:10px">Elimina la foto</button>`};
 const lineOf=(p,t)=>D.lines.find(l=>l.problem_id==p&&l.topo_id==t);
 function save(l){clearTimeout(lt);lt=setTimeout(async()=>{try{if(l.coordinates.length){const r=await api('/rest/v1/lines?on_conflict=problem_id,topo_id',{method:'POST',body:{problem_id:l.problem_id,topo_id:l.topo_id,coordinates:l.coordinates},headers:{Prefer:'resolution=merge-duplicates,return=representation'}});l.id=r[0].id}
  else{await api(`/rest/v1/lines?problem_id=eq.${l.problem_id}&topo_id=eq.${l.topo_id}`,{method:'DELETE'});D.lines=D.lines.filter(x=>x!==l)}toast('Salvato ✓')}catch(e){toast(e.message,1)}},500)}
-function ed(){const c=$('#cv'),im=new Image();$('#ps').onchange=e=>{V.sp=+e.target.value;paint()};im.onload=()=>{c._im=im;c.width=Math.min(1000,im.width);c.height=Math.round(c.width*im.height/im.width);paint()};im.src=photo(V.topo);
+function ed(){const c=$('#cv'),im=new Image();$('#ps').onchange=e=>{V.sp=+e.target.value;render()};im.onload=()=>{c._im=im;c.width=Math.min(1000,im.width);c.height=Math.round(c.width*im.height/im.width);paint()};im.src=photo(V.topo);
  const pt=e=>{const r=c.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};
  const get=mk=>{if(!V.sp)return null;let l=lineOf(V.sp,V.topo);if(!l&&mk)D.lines.push(l={problem_id:V.sp,topo_id:V.topo,coordinates:[]});return l};
  const near=(l,e)=>{const r=c.getBoundingClientRect(),[x,y]=pt(e);return l?l.coordinates.findIndex(q=>Math.hypot((q[0]-x)*r.width,(q[1]-y)*r.height)<18):-1};let press,moved;
@@ -94,13 +97,16 @@ function ed(){const c=$('#cv'),im=new Image();$('#ps').onchange=e=>{V.sp=+e.targ
   if(!V.sp)return toast('Crea prima un problema con ＋',1);const L=get(1);L.coordinates.push(pt(e).map(v=>+v.toFixed(4)));paint();save(L)};
  c.onpointermove=e=>{if(drag!=null){moved=1;clearTimeout(press);const l=get();l.coordinates[drag]=pt(e).map(v=>+v.toFixed(4));paint()}};
  c.onpointerup=()=>{clearTimeout(press);if(drag!=null&&moved)save(get());drag=null}}
+function syncEd(){const s=$('#ps');if(s)for(const o of s.options){const p=D.problems.find(x=>x.id==o.value);if(p)o.textContent=(p.name||p.id)+' '+p.grade}paint()}
 function paint(){const c=$('#cv');if(!c||!c._im)return;const x=c.getContext('2d'),W=c.width,H=c.height;x.drawImage(c._im,0,0,W,H);x.lineJoin=x.lineCap='round';
  D.problems.filter(p=>p.area_id==D.topos.find(t=>t.id==V.topo).area_id).forEach(p=>{const l=lineOf(p.id,V.topo);if(!l||!l.coordinates.length)return;const on=p.id==V.sp,P=l.coordinates.map(q=>[q[0]*W,q[1]*H]);
   x.beginPath();P.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.lineWidth=on?10:7;x.strokeStyle='#fff';x.stroke();x.lineWidth=on?5:3.5;x.strokeStyle=on?'#ff7a1a':'#4dabf7';x.stroke();
   x.fillStyle=on?'#ff7a1a':'#4dabf7';x.beginPath();x.arc(...P[0],15,0,7);x.fill();x.fillStyle='#fff';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText(p.grade||'P',P[0][0],P[0][1]+5);
   if(on)P.slice(1).forEach(q=>{x.fillStyle='#fff';x.strokeStyle='#ff7a1a';x.lineWidth=3;x.beginPath();x.arc(...q,8,0,7);x.fill();x.stroke()})})}
-async function addPhotos(files){toast('Carico la foto…');try{for(const f of files){const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
- c.getContext('2d').drawImage(b,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),t=await add('topos',{area_id:V.id,position:1});
+const MAXKB=500;
+async function shrink(b){let best;for(const m of[1600,1400,1200,1000]){const k=Math.min(1,m/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+ for(const q of[.8,.7,.6,.5]){const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!best||bl.size<best.size)best=bl;if(bl.size<=MAXKB*1024)return bl}}return best}
+async function addPhotos(files){toast('Carico la foto…');try{for(const f of files){const b=await createImageBitmap(f),blob=await shrink(b),t=await add('topos',{area_id:V.id,position:1});
  try{await api('/storage/v1/object/topos/'+t.id,{method:'POST',raw:blob,headers:{'Content-Type':'image/jpeg','x-upsert':'true'}});await set('topos',t.id,{boulder_id:t.id,photo_path:String(t.id)})}
  catch(e){await api('/rest/v1/topos?id=eq.'+t.id,{method:'DELETE'});D.topos=D.topos.filter(x=>x.id!=t.id);throw e}}toast('Foto caricata ✓');render()}catch(e){toast(e.message,1)}}
 const gurl=(la,lo)=>`https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
@@ -113,9 +119,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a=='adda'){const n=await add('areas',{name:'Nuovo settore',cluster_id:id});go({v:'area',id:n.id,t:'d'})}
  else if(a=='delc'&&confirm('Eliminare l\'area con tutti i suoi settori, foto e problemi?')){await api('/rest/v1/clusters?id=eq.'+id,{method:'DELETE'});await load();render()}
  else if(a=='dela'&&confirm('Eliminare il settore con foto, linee e problemi?')){await api('/rest/v1/areas?id=eq.'+id,{method:'DELETE'});await load();history.back()}
- else if(a=='newp'||a=='newp2'){const p=await add('problems',{area_id:V.id||D.topos.find(x=>x.id==V.topo).area_id,name:'Nuovo problema',steepness:'wall'});if(a=='newp')go({v:'prob',id:V.id,p:p.id});else{V.sp=p.id;render()}}
- else if(a=='prob')go({v:'prob',id:V.id,p:id});else if(a=='topo')go({v:'ed',id:V.id,topo:id});
- else if(a=='delp'&&confirm('Eliminare il problema?')){await api('/rest/v1/problems?id=eq.'+id,{method:'DELETE'});await load();history.back()}
+ else if(a=='newp'||a=='newp2'){const p=await add('problems',{area_id:V.id||D.topos.find(x=>x.id==V.topo).area_id,name:'Nuovo problema',steepness:'wall'});if(a=='newp'){const ts=D.topos.filter(x=>x.area_id==V.id);ts.length?go({v:'ed',id:V.id,topo:ts[0].id,sp:p.id}):go({v:'prob',id:V.id,p:p.id})}else{V.sp=p.id;render()}}
+ else if(a=='prob'){const ts=D.topos.filter(x=>x.area_id==V.id),tp=(D.lines.find(l=>l.problem_id==id)||{}).topo_id||ts[0]?.id;tp?go({v:'ed',id:V.id,topo:tp,sp:id}):go({v:'prob',id:V.id,p:id})}else if(a=='topo')go({v:'ed',id:V.id,topo:id});
+ else if(a=='delp'&&confirm('Eliminare il problema?')){await api('/rest/v1/problems?id=eq.'+prob().id,{method:'DELETE'});await load();if(V.v=='ed'){V.sp=null;render()}else history.back()}
  else if(a=='delt'&&confirm('Eliminare la foto e le linee disegnate su di essa?')){await api('/rest/v1/topos?id=eq.'+V.topo,{method:'DELETE'});await load();history.back()}
  else if(a=='cam')$('#fc').click();else if(a=='gal')$('#fg').click();
  else if(a=='undo'||a=='clrl'){const l=lineOf(V.sp,V.topo);if(!l)return toast('Questo problema non ha una linea su questa foto',1);if(a=='undo')l.coordinates.pop();else if(!confirm('Cancellare la linea di questo problema su questa foto? Il problema resta.'))return;else l.coordinates=[];paint();save(l)}
@@ -128,6 +134,6 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id=='fc'||t.i
  try{if(tb=='pk'){if(k=='coord'){const c=pc(v);if(!c)return toast('Coordinate non valide',1);V.pk.lat=c[0];V.pk.lon=c[1];t.value=cs(...c)}else V.pk[k]=v;await savePk(id)}
  else if(k=='coord'){const c=pc(v);if(!c)return toast('Coordinate non valide: scrivi 39.5693, 9.4806 o incolla il link di Google Maps',1);await set(tb,id,{latitude:c[0],longitude:c[1]});t.value=cs(...c)}
  else if(k=='popular')await set(tb,id,{tags:v?'popular':null});
- else{if(k=='cluster_id'||k=='parent_id')v=v?+v:null;await set(tb,id,{[k]:v})}}catch(x){toast(x.message,1)}});
+ else{if(k=='cluster_id'||k=='parent_id')v=v?+v:null;await set(tb,id,{[k]:v})}if(V.v=='ed'&&tb=='problems')syncEd()}catch(x){toast(x.message,1)}});
 (async()=>{history.replaceState({v:'home'},'');if(S){try{const a=await api('/rest/v1/admin_users?select=user_id&user_id=eq.'+S.uid);if(a.length){await load();return render()}}catch{}}login()})();
 </script></body></html>
