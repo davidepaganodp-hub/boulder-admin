@@ -173,9 +173,9 @@ function hull(pts){const r=0.00018,Q=pts.flatMap(([la,lo])=>[0,1,2,3,4,5,6,7].ma
  return[...half(Q),...half([...Q].reverse())]}
 function pmPoints(){if(PM.t=='massi')return D.problems.filter(p=>p.masso_id==PM.id&&p.latitude!=null).map(p=>[p.latitude,p.longitude]);const ids=PM.t=='areas'?[PM.id]:D.areas.filter(a=>a.cluster_id==PM.id).map(a=>a.id);return D.problems.filter(p=>ids.includes(p.area_id)&&p.latitude!=null).map(p=>[p.latitude,p.longitude])}
 function openPerim(t,id){const o=D[t].find(x=>x.id==id);PM={t,id,pts:ring(o),start:JSON.stringify(ring(o))};$('#pm').hidden=false;$('#pmti').textContent='Perimetro: '+(o.name||'')+' — tocca la mappa per aggiungere i vertici, trascinali per spostarli, tienili premuti per eliminarli';
- if(!PMAP){PMAP=L.map('pmap');OSM=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(PMAP);PMAP.on('click',e=>{PM.pts.push([e.latlng.lat,e.latlng.lng]);drawPm()})}
+ if(!PMAP){PMAP=L.map('pmap',{maxZoom:24,zoomSnap:.25,zoomDelta:1,wheelPxPerZoomLevel:90});OSM=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:24,maxNativeZoom:19,attribution:'© OpenStreetMap'}).addTo(PMAP);PMAP.on('click',e=>{PM.pts.push([e.latlng.lat,e.latlng.lng]);drawPm()})}
  const base=PM.pts.length?PM.pts:pmPoints(),a=t=='areas'?o:null,c=base.length?base[0]:a&&a.latitude!=null?[a.latitude,a.longitude]:[40.05,9.05];
- base.length>1?PMAP.fitBounds(base,{padding:[30,30],maxZoom:19}):PMAP.setView(c,base.length||(a&&a.latitude!=null)?18:8);setTimeout(()=>PMAP.invalidateSize(),60);drawPm()}
+ base.length>1?PMAP.fitBounds(base,{padding:[30,30],maxZoom:22}):PMAP.setView(c,base.length||(a&&a.latitude!=null)?18:8);setTimeout(()=>PMAP.invalidateSize(),60);drawPm()}
 function drawPm(){PL&&PL.remove();PL=L.layerGroup().addTo(PMAP);
  for(const [t,o] of [...D.clusters.map(x=>['clusters',x]),...D.areas.map(x=>['areas',x]),...(PM.t=='massi'?D.massi.filter(m=>m.area_id==D.massi.find(y=>y.id==PM.id).area_id).map(x=>['massi',x]):[])])if(!(t==PM.t&&o.id==PM.id)&&o.perimeter)L.polygon(ring(o),{color:t=='areas'?'#12b886':t=='massi'?'#868e96':'#4dabf7',weight:2,fillOpacity:.08,interactive:false}).addTo(PL);
  pmPoints().forEach(p=>L.circleMarker(p,{radius:4,color:'#e8590c',weight:1,fillOpacity:.9,interactive:false}).addTo(PL));
@@ -206,10 +206,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a=='trs'){const x=area(V.id);if((x.description_en||x.warning_en)&&!confirm('Sostituire i testi inglesi con la traduzione?'))return;toast('Traduco…');const p={};for(const k of['description','warning'])if(x[k+'_it'])p[k+'_en']=await tr(x[k+'_it']);await set('areas',x.id,p);toast('Tradotto: controlla il testo');render()}
  else if(a=='perim')openPerim(tb,n);else if(a=='pundo'){PM.pts.pop();drawPm()}else if(a=='pclr'){PM.pts=[];drawPm()}else if(a=='psave')await savePm();
  else if(a=='pclose'){if(JSON.stringify(PM.pts)!=PM.start&&!confirm('Chiudere senza salvare le modifiche al perimetro?'))return;$('#pm').hidden=true}
- else if(a=='phull'){const P=pmPoints();if(!P.length)return toast('Nessun problema con coordinate da cui partire',1);PM.pts=hull(P);drawPm();PMAP.fitBounds(PM.pts,{padding:[30,30],maxZoom:19})}
- else if(a=='pgps'){navigator.geolocation.getCurrentPosition(p=>PMAP.setView([p.coords.latitude,p.coords.longitude],19),er=>toast('Posizione non disponibile: '+er.message,1),{enableHighAccuracy:true,timeout:25000})}
+ else if(a=='phull'){const P=pmPoints();if(!P.length)return toast('Nessun problema con coordinate da cui partire',1);PM.pts=hull(P);drawPm();PMAP.fitBounds(PM.pts,{padding:[30,30],maxZoom:22})}
+ else if(a=='pgps'){navigator.geolocation.getCurrentPosition(p=>PMAP.setView([p.coords.latitude,p.coords.longitude],21),er=>toast('Posizione non disponibile: '+er.message,1),{enableHighAccuracy:true,timeout:25000})}
  else if(a=='psat'){let k=localStorage.getItem('mbk');if(!k){k=prompt('Token pubblico Mapbox (inizia con pk.) per la vista satellitare:');if(!k)return;localStorage.setItem('mbk',k.trim())}
-  if(!SAT)SAT=L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token='+k.trim(),{maxZoom:20,attribution:'© Mapbox © OpenStreetMap'});
+  if(!SAT)SAT=L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token='+k.trim(),{maxZoom:24,maxNativeZoom:19,attribution:'© Mapbox © OpenStreetMap'});
   if(PMAP.hasLayer(SAT)){PMAP.removeLayer(SAT);OSM.addTo(PMAP)}else{PMAP.removeLayer(OSM);SAT.addTo(PMAP)}}
  else if(a=='gps'){toast('Cerco la posizione…');navigator.geolocation.getCurrentPosition(p=>{toast('Posizione presa (±'+Math.round(p.coords.accuracy)+' m)');setCoord(o,id,[p.coords.latitude,p.coords.longitude])},er=>toast('Posizione non disponibile: '+er.message,1),{enableHighAccuracy:true,timeout:25000})}
  else if(a=='gmap'){const x=getO(o,id);gm(x&&x.latitude!=null?[x.latitude,x.longitude]:null)}
