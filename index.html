@@ -45,11 +45,11 @@ const add=async(t,row)=>{const r=(await api('/rest/v1/'+t,{method:'POST',body:ro
 const set=async(t,id,patch,q)=>{const o=D[t].find(x=>x.id==id);o&&Object.assign(o,patch);await api(`/rest/v1/${t}?id=eq.${id}`,{method:'PATCH',body:patch});q||toast('Salvato ✓')};
 const rm=(t,id)=>api(`/rest/v1/${t}?id=eq.${id}`,{method:'DELETE'});
 const pc0=v=>{v=String(v).trim();const m=v.match(/!3d(-?\d+\.?\d*)!4d(-?\d+\.?\d*)/)||v.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/)||v.match(/(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)/);if(m)return[+m[1],+m[2]];
+ const d=v.match(/(\d+)°\s*(\d+)['′]\s*([\d.]+)["″]?\s*([NS])[\s,]*(\d+)°\s*(\d+)['′]\s*([\d.]+)["″]?\s*([EW])/i);
+ if(d){const f=(g,i,s,h)=>(+g+i/60+s/3600)*(/[SW]/i.test(h)?-1:1);return[f(d[1],d[2],d[3],d[4]),f(d[5],d[6],d[7],d[8])]}return null};
 const fuoriSard=c=>!(c[0]>=38.8&&c[0]<=41.3&&c[1]>=8.1&&c[1]<=9.9);
 const warnC=c=>{if(fuoriSard(c))toast('⚠️ Coordinate fuori dalla Sardegna ('+c[0]+', '+c[1]+'): controlla di non aver perso una cifra',1)};
 const pc=v=>{const c=pc0(v);if(c)warnC(c);return c};
- const d=v.match(/(\d+)°\s*(\d+)['′]\s*([\d.]+)["″]?\s*([NS])[\s,]*(\d+)°\s*(\d+)['′]\s*([\d.]+)["″]?\s*([EW])/i);
- if(d){const f=(g,i,s,h)=>(+g+i/60+s/3600)*(/[SW]/i.test(h)?-1:1);return[f(d[1],d[2],d[3],d[4]),f(d[5],d[6],d[7],d[8])]}return null};
 const cs=(a,b)=>a!=null?(+a).toFixed(6)+', '+(+b).toFixed(6):'';
 const gm=c=>open('https://www.google.com/maps/@'+(c?c.join(',')+',19z':'40.05,9.05,8z')+'/data=!3m1!1e3');
 const gurl=(a,b)=>`https://www.google.com/maps/search/?api=1&query=${a},${b}`;
