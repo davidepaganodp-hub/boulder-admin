@@ -96,7 +96,7 @@ function sectorV(){const a=area(V.id),ss=D.sentieri.filter(t=>t.area_id==a.id),r
  <label>Aggiungi parcheggio</label><select id="addpk"><option value="">Scegli…</option>${sopts(free,0)}<option value="new">＋ Nuovo parcheggio</option></select></div>
  <div class="card"><h3>Sentieri</h3><small>La linea che porta dal parcheggio ai massi: nell'app appare tratteggiata.</small>${ss.map(t=>`<div class="card" style="background:#f6f9f8">${fld('sentieri',t.id,'name',t.name||'','Nome (facoltativo)')}<small>${t.path.length} punti</small><p><button class="s" data-a="trail" data-id="${t.id}">✏️ Disegna o modifica</button> <button class="d" data-a="del" data-t="sentieri" data-id="${t.id}">🗑</button></p></div>`).join('')||'<small>Nessun sentiero disegnato.</small>'}<p><button data-a="addtrail" data-id="${a.id}" style="width:100%">+ Nuovo sentiero</button></p></div>`}
 function openMasso(mid,sel,tp){const m=D.massi.find(x=>x.id==mid);W={id:mid,name:m.name||'',photos:D.topos.filter(t=>t.boulder_id==mid).map(t=>({key:'e'+t.id,id:t.id,url:photo(t.id)})),
- problems:D.problems.filter(p=>p.masso_id==mid).map(p=>({key:'e'+p.id,id:p.id,name:p.name||'',name_en:p.name_en||'',grade:p.grade||'',steepness:p.steepness,sit_start:p.sit_start,high_ball:p.high_ball,expo:p.expo,latitude:p.latitude,longitude:p.longitude,parent:p.parent_id?'e'+p.parent_id:null})),lines:{},delT:[],delP:[],merged:[],dirty:0,n:0};
+ problems:D.problems.filter(p=>p.masso_id==mid).map(p=>({key:'e'+p.id,id:p.id,name:p.name||'',name_en:p.name_en||'',grade:p.grade||'',steepness:p.steepness,sit_start:p.sit_start,high_ball:p.high_ball,expo:p.expo,video_url:p.video_url||'',latitude:p.latitude,longitude:p.longitude,parent:p.parent_id?'e'+p.parent_id:null})),lines:{},delT:[],delP:[],merged:[],dirty:0,n:0};
  W.problems.forEach(p=>D.lines.filter(l=>l.problem_id==p.id).forEach(l=>W.lines[p.key+'|e'+l.topo_id]=l.coordinates.map(q=>[...q])));W.sel=sel||W.problems[0]?.key||null;W.topo=tp?'e'+tp:W.photos[0]?.key||null}
 function edit(mid,sel,tp){if(!okLeave())return;const m=D.massi.find(x=>x.id==mid),a=area(m.area_id);openMasso(mid,sel,tp);go({v:'crea',c:a.cluster_id,s:a.id,m:mid})}
 function creaV(){const cs_=D.areas.filter(a=>a.cluster_id==V.c),ms=D.massi.filter(m=>m.area_id==V.s);
@@ -117,7 +117,7 @@ function wform(p){const o=W.problems.filter(q=>q.key!=p.key),w=`data-w="${p.key}
  return`${fld0(w,'name',p.name,'Nome')}${fld0(w,'name_en',p.name_en,'Nome inglese (facoltativo)')}<div class="row"><div><label>Grado</label><select ${w} data-k="grade">${G.map(g=>`<option value="${g}"${g==p.grade?' selected':''}>${g||'Progetto'}</option>`).join('')}</select></div>
  <div><label>Tipo</label><select ${w} data-k="steepness">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k==p.steepness?' selected':''}>${v}</option>`).join('')}</select></div></div>
  ${chk(w,'sit_start',p.sit_start,'Partenza da seduto')}${chk(w,'high_ball',p.high_ball,'High ball')}${chk(w,'expo',p.expo,'Expo')}
- <label>Variante di</label><select ${w} data-k="parent"><option value="">— nessuna —</option>${o.map(q=>`<option value="${q.key}"${q.key==p.parent?' selected':''}>${esc(q.name||'(senza nome)')}</option>`).join('')}</select>
+ ${fld0(w,'video_url',p.video_url,'Link al video (YouTube o Instagram, facoltativo)')}<label>Variante di</label><select ${w} data-k="parent"><option value="">— nessuna —</option>${o.map(q=>`<option value="${q.key}"${q.key==p.parent?' selected':''}>${esc(q.name||'(senza nome)')}</option>`).join('')}</select>
  ${coordRow(`data-o="w" data-id="${p.key}" ${w}`,p.latitude,p.longitude)}<p><button class="d" data-a="wdel" data-id="${p.key}">Elimina il problema</button></p>`}
 const fld0=(w,k,v,l)=>`<label>${l}</label><input ${w} data-k="${k}" value="${esc(v)}">`;
 function visV(){const ss=D.areas.filter(a=>a.cluster_id==V.vc),ps=D.problems.filter(p=>p.area_id==V.vs);
@@ -143,14 +143,15 @@ async function ed(){const c=$('#cv');if(!c)return;const t=W.photos.find(x=>x.key
  c.onpointermove=e=>{if(drag!=null){moved=1;clearTimeout(press);W.lines[key()][drag]=pt(e);paint()}};c.onpointerup=()=>{clearTimeout(press);if(drag!=null&&moved)dirty();drag=null}}
 function paint(){const c=$('#cv');if(c&&c._im)drawOn(c,c._im,items())}
 async function addPhotos(files){toast('Preparo la foto…');try{for(const f of files){const b=await createImageBitmap(f),blob=await shrink(b),key='n'+(++W.n);W.photos.push({key,id:null,url:URL.createObjectURL(blob),blob});W.topo=key}W.dirty=1;toast('Foto pronta: premi Salva per caricarla');render()}catch(e){toast(e.message,1)}}
-async function saveW(){if(!W.dirty)return;const fuori=W.problems.filter(p=>p.latitude!=null&&p.longitude!=null&&fuoriSard([p.latitude,p.longitude]));if(fuori.length&&!confirm('Queste coordinate sono fuori dalla Sardegna: '+fuori.map(p=>(p.name||'(senza nome)')+' ('+p.latitude+', '+p.longitude+')').join('; ')+'.\n\nSalvare comunque?'))return;toast('Salvo…');const a=V.s;
+const VIDEO_OK=/^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|instagram\.com)\//i;
+async function saveW(){if(!W.dirty)return;const badV=W.problems.find(p=>(p.video_url||'').trim()&&!VIDEO_OK.test(p.video_url.trim()));if(badV)return toast('Il link video di «'+(badV.name||'senza nome')+'» deve essere di YouTube o Instagram e iniziare con https://',1);const fuori=W.problems.filter(p=>p.latitude!=null&&p.longitude!=null&&fuoriSard([p.latitude,p.longitude]));if(fuori.length&&!confirm('Queste coordinate sono fuori dalla Sardegna: '+fuori.map(p=>(p.name||'(senza nome)')+' ('+p.latitude+', '+p.longitude+')').join('; ')+'.\n\nSalvare comunque?'))return;toast('Salvo…');const a=V.s;
  try{if(W.name!=(D.massi.find(x=>x.id==W.id).name||''))await set('massi',W.id,{name:W.name},1);
   for(const id of W.delT)await rm('topos',id);for(const id of W.delP)await rm('problems',id);
   const tm={},pm={};
   for(const t of W.photos){if(!t.id){const r=await add('topos',{area_id:a,boulder_id:W.id,position:1});
     try{await api('/storage/v1/object/topos/'+r.id,{method:'POST',raw:t.blob,headers:{'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'max-age=60'}})}catch(e){await rm('topos',r.id);throw e}await set('topos',r.id,{photo_path:String(r.id)},1);t.id=r.id}
    else if(t.moved)await set('topos',t.id,{boulder_id:W.id,area_id:a},1);tm[t.key]=t.id}
-  for(const p of W.problems){const body={area_id:a,masso_id:W.id,name:p.name||null,name_en:p.name_en||null,grade:p.grade||'',steepness:p.steepness||'wall',sit_start:!!p.sit_start,high_ball:!!p.high_ball,expo:!!p.expo,latitude:p.latitude,longitude:p.longitude};
+  for(const p of W.problems){const body={area_id:a,masso_id:W.id,name:p.name||null,name_en:p.name_en||null,grade:p.grade||'',steepness:p.steepness||'wall',sit_start:!!p.sit_start,high_ball:!!p.high_ball,expo:!!p.expo,video_url:(p.video_url||'').trim()||null,latitude:p.latitude,longitude:p.longitude};
    if(p.id)await set('problems',p.id,body,1);else p.id=(await add('problems',body)).id;pm[p.key]=p.id}
   for(const p of W.problems)await set('problems',pm[p.key],{parent_id:p.parent?(pm[p.parent]||+p.parent.slice(1)):null},1);
   for(const p of W.problems)for(const t of W.photos){const pts=W.lines[p.key+'|'+t.key]||[],ex=D.lines.find(l=>l.problem_id==pm[p.key]&&l.topo_id==tm[t.key]);
@@ -160,7 +161,7 @@ async function saveW(){if(!W.dirty)return;const fuori=W.problems.filter(p=>p.lat
   const sk=W.sel&&(W.sel[0]=='n'?'e'+pm[W.sel]:W.sel),tk=W.topo&&tm[W.topo];await load();openMasso(W.id,sk,tk);toast('Salvato ✓');render()}catch(e){toast(e.message,1)}}
 function merge(mid){const m=D.massi.find(x=>x.id==mid);if(!confirm(`Unire "${m.name}" a questo masso? Foto e problemi passano qui e "${m.name}" viene eliminato al salvataggio.`))return;
  D.topos.filter(t=>t.boulder_id==mid).forEach(t=>W.photos.push({key:'e'+t.id,id:t.id,url:photo(t.id),moved:1}));
- D.problems.filter(p=>p.masso_id==mid).forEach(p=>{W.problems.push({key:'e'+p.id,id:p.id,name:p.name||'',name_en:p.name_en||'',grade:p.grade||'',steepness:p.steepness,sit_start:p.sit_start,high_ball:p.high_ball,expo:p.expo,latitude:p.latitude,longitude:p.longitude,parent:p.parent_id?'e'+p.parent_id:null});
+ D.problems.filter(p=>p.masso_id==mid).forEach(p=>{W.problems.push({key:'e'+p.id,id:p.id,name:p.name||'',name_en:p.name_en||'',grade:p.grade||'',steepness:p.steepness,sit_start:p.sit_start,high_ball:p.high_ball,expo:p.expo,video_url:p.video_url||'',latitude:p.latitude,longitude:p.longitude,parent:p.parent_id?'e'+p.parent_id:null});
   D.lines.filter(l=>l.problem_id==p.id).forEach(l=>W.lines['e'+p.id+'|e'+l.topo_id]=l.coordinates.map(q=>[...q]))});W.merged.push(mid);W.dirty=1;if(!W.topo)W.topo=W.photos[0]?.key;render()}
 async function prop(a,ol,oo){const ps=D.problems.filter(p=>p.area_id==a.id&&(p.latitude==null||(p.latitude===ol&&p.longitude===oo)));for(const p of ps)await set('problems',p.id,{latitude:a.latitude,longitude:a.longitude},1);toast('Punto copiato in '+ps.length+' problemi')}
 async function setCoord(o,id,c){warnC(c);if(o=='w'){const p=W.problems.find(x=>x.key==id);p.latitude=c[0];p.longitude=c[1];W.dirty=1;render();return}
@@ -206,7 +207,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a=='openm')edit(n);else if(a=='openp'){const p=D.problems.find(x=>x.id==n);edit(p.masso_id,'e'+p.id)}
  else if(a=='viewp')go({v:'view',p:n});else if(a=='editl'){const p=D.problems.find(x=>x.id==V.p);edit(p.masso_id,'e'+p.id,n||0)}
  else if(a=='wt'){W.topo=id;render()}else if(a=='wp'){W.sel=id;render()}
- else if(a=='wnew'){const s=area(V.s),p={key:'n'+(++W.n),id:null,name:'Nuovo problema',name_en:'',grade:'',steepness:'wall',sit_start:false,high_ball:false,expo:false,latitude:null,longitude:null,parent:null};W.problems.push(p);W.sel=p.key;W.dirty=1;render()}
+ else if(a=='wnew'){const s=area(V.s),p={key:'n'+(++W.n),id:null,name:'Nuovo problema',name_en:'',grade:'',steepness:'wall',sit_start:false,high_ball:false,expo:false,video_url:'',latitude:null,longitude:null,parent:null};W.problems.push(p);W.sel=p.key;W.dirty=1;render()}
  else if(a=='wdel'&&confirm('Eliminare il problema? (si cancella con Salva)')){const p=W.problems.find(x=>x.key==id);if(p.id)W.delP.push(p.id);W.problems=W.problems.filter(x=>x!==p);for(const k in W.lines)if(k.startsWith(id+'|'))delete W.lines[k];W.sel=W.problems[0]?.key||null;W.dirty=1;render()}
  else if(a=='delt'&&confirm('Rimuovere la foto e le linee disegnate su di essa? (si cancella con Salva)')){const x=W.photos.find(p=>p.key==W.topo);if(x.id)W.delT.push(x.id);W.photos=W.photos.filter(p=>p!==x);for(const k in W.lines)if(k.endsWith('|'+x.key))delete W.lines[k];W.topo=W.photos[0]?.key||null;W.dirty=1;render()}
  else if(a=='cam')$('#fc').click();else if(a=='gal')$('#fg').click();
