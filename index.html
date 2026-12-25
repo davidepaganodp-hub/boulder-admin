@@ -43,7 +43,7 @@ async function api(p,{method='GET',body,raw,headers={}}={}){if(S&&S.exp<Date.now
  const h={apikey:K,...headers};if(S)h.Authorization='Bearer '+S.access_token;if(body)h['Content-Type']='application/json';
  const r=await fetch(U+p,{method,headers:h,body:raw||(body&&JSON.stringify(body))});
  if(!r.ok){let m;try{m=(await r.json()).message}catch{}throw Error(m||'Errore '+r.status)}const t=await r.text();return t?JSON.parse(t):null}
-const load=async()=>{for(const t in D)D[t]=await api(`/rest/v1/${t}?select=*&order=id`)};
+const load=async()=>{for(const t in D){let all=[],o=0;for(;;){const pg=await api(`/rest/v1/${t}?select=*&order=id&limit=1000&offset=${o}`);all=all.concat(pg);if(pg.length<1000)break;o+=1000}D[t]=all}};
 const add=async(t,row)=>{const r=(await api('/rest/v1/'+t,{method:'POST',body:row,headers:{Prefer:'return=representation'}}))[0];D[t].push(r);return r};
 const set=async(t,id,patch,q)=>{const o=D[t].find(x=>x.id==id);o&&Object.assign(o,patch);await api(`/rest/v1/${t}?id=eq.${id}`,{method:'PATCH',body:patch});q||toast('Salvato ✓')};
 const rm=(t,id)=>api(`/rest/v1/${t}?id=eq.${id}`,{method:'DELETE'});
